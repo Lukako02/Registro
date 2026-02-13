@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plataforma Educativa - Francisco Campos Coello</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Tahoma,sans-serif;background:#f9fdf9;color:#1f2937}
+:root{
+  --primary:#2e7d32;
+  --secondary:#66bb6a;
+  --accent:#f9a825;     
+  --bg-card:#fff;
+  --bg-soft:#e8f5e9;
+  --success:#2e7d32;
+}
+
+/* HEADER */
+header{
+  background:linear-gradient(90deg,var(--primary),var(--secondary));
+  color:#fff;
+  padding:15px 5%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap: wrap;
+  gap: 20px;
+  box-shadow:0 4px 6px rgba(0,0,0,0.1);
+}
+.header-brand { display: flex; align-items: center; gap: 20px; }
+.header-brand img { height: 75px; width: auto; }
+.header-brand h1 { 
+  margin: 0; 
+  font-size: clamp(18px, 4.5vw, 32px); 
+  line-height: 1.2; 
+  font-weight: 800;
+}
+
+/* SIDEBAR Y BOTÓN SALIR */
+.container{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 72px)}
+@media (max-width: 768px) {
+  .container { grid-template-columns: 1fr; }
+  header { text-align: center; justify-content: center; }
+}
+.sidebar{background:var(--bg-card);padding:22px;box-shadow:1px 0 5px rgba(0,0,0,0.05); display: flex; flex-direction: column;}
+.menu a{display:block;padding:10px;text-decoration:none;color:#1f2937;border-radius:6px;margin-bottom:4px}
+.menu a:hover{background:var(--bg-soft)}
+
+#btnSalirHeader {
+  margin-top: 20px;
+  padding: 12px;
+  background: #d32f2f;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: 0.3s;
+}
+#btnSalirHeader:hover { background: #b71c1c; }
+
+/* CONTENIDO */
+.content{padding:32px}
+.card{background:var(--bg-card);padding:24px;border-radius:16px;margin-bottom:25px;text-align:left;box-shadow:0 2px 4px rgba(0,0,0,0.05)}
+label{font-weight:600;display:block;margin-top:12px}
+input,select{width:100%;padding:10px;margin-top:6px;border:1px solid #c8e6c9;border-radius:8px;transition: 0.3s;}
+button.primary-btn{margin-top:18px;padding:12px;width:100%;background:var(--primary);color:#fff;border:none;border-radius:12px;cursor:pointer;transition:0.3s}
+button.primary-btn:hover{background:var(--secondary)}
+.hidden{display:none}
+.alert{padding:12px;background:var(--bg-soft);border-left:5px solid var(--primary);margin-bottom:15px}
+.success{background:#e8f5e9;border-left-color:var(--success);color:var(--success)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--secondary);margin-right:6px}
+#portada{max-width:500px;margin:60px auto;text-align:center}
+#portada img{max-width:120px;margin-bottom:15px}
+
+/* Feedback Visual para Notas */
+.nota-guardada { border: 2px solid #2e7d32 !important; background-color: #f1f8e9 !important; }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<script src="https://www.gstatic.com/firebasejs/9.18.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.18.0/firebase-database-compat.js"></script>
+
+<script>
+  // Configuración con tu URL de la imagen
+  const firebaseConfig = {
+    databaseURL: "https://registro-42bf9-default-rtdb.firebaseio.com",
+    projectId: "registro-42bf9",
+  };
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+</script>
+
+</head>
+<body>
+
+<header>
+  <div class="header-brand">
+    <img src="logo.png" alt="Logo Colegio">
+    <h1>Unidad Educativa Fiscal<br>"Dr. Francisco Campos Coello"</h1>
+  </div>
+  <div style="display:flex;align-items:center;">
+    <span id="userStatus" style="font-weight: 600;">Estudiante / Docente</span>
+  </div>
+</header>
+
+<div id="portada" class="card">
+  <img src="logo.png" alt="Logo Colegio">
+  <h1 style="font-weight: 800;">🏫 Bienvenido</h1>
+  <p>Unidad Educativa Fiscal "Dr. Francisco Campos Coello"</p>
+  <button class="primary-btn" onclick="entrarEstudiante()">👨‍🎓 Estudiante</button>
+  <button class="primary-btn" style="margin-top:10px;background:#1565c0" onclick="entrarDocente()">👨‍🏫 Docente</button>
+</div>
+
+<div class="container hidden" id="mainContainer">
+  <aside class="sidebar">
+    <h3>Menú</h3>
+    <div class="menu">
+      <a href="#" onclick="location.reload()">Inicio</a>
+
+    </div>
+    <button id="btnSalirHeader" class="hidden" onclick="salir()">Cerrar Sesión</button>
+  </aside>
+
+  <main class="content">
+
+    <div class="card hidden" id="estudianteOpciones">
+      <h2 style="font-weight: 800;">👨‍🎓 Estudiante</h2>
+      <button class="primary-btn" onclick="mostrarLoginEstudiante()">🔐 Iniciar sesión</button>
+      <button class="primary-btn" style="margin-top:10px;background:#1565c0" onclick="mostrarRegistroEstudiante()">📝 Crear cuenta</button>
+    </div>
+
+    <div class="card hidden" id="loginEstudianteBox">
+      <h2 style="font-weight: 800;">🔐 Iniciar sesión</h2>
+
+      <label>Cédula</label>
+      <input id="estCedulaLogin" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+      <label>Contraseña</label>
+      <input type="password" id="estClaveLogin">
+
+      <button class="primary-btn" onclick="loginEstudiante()">Ingresar</button>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverAEstudianteOpciones()">Volver</button>
+    </div>
+
+    <div class="card hidden" id="registroEstudianteBox">
+      <h2 style="font-weight: 800;">📝 Crear cuenta</h2>
+
+      <label>Nombres</label>
+      <input id="estNombre" oninput="this.value=this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/g,'')">
+
+      <label>Apellidos</label>
+      <input id="estApellido" oninput="this.value=this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/g,'')">
+
+      <label>Especialidad</label>
+      <select id="estEspecialidad">
+        <option value="">Seleccione</option>
+        <option>Ciencias</option>
+        <option>Informática</option>
+        <option>Contabilidad</option>
+      </select>
+
+      <label>Cédula</label>
+      <input id="estCedula" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+      <label>Contraseña</label>
+      <input type="password" id="estClave">
+
+      <label>Confirmar contraseña</label>
+      <input type="password" id="estClave2">
+
+      <label>Paralelo y Disponibilidad</label>
+      <button type="button" class="primary-btn" style="background:#f9a825; margin-bottom:10px;" onclick="verDisponibilidad()">Consultar paralelos y cupos</button>
+      <div id="infoCupos" class="alert hidden" style="font-size: 14px; background: #fffde7;"></div>
+      <input id="estParalelo" placeholder="Su paralelo aparecerá aquí al crear la cuenta" readonly>
+
+      <button class="primary-btn" onclick="registrarEstudiante()">Crear cuenta</button>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverAEstudianteOpciones()">Volver</button>
+    </div>
+
+
+    <div class="card hidden" id="especialidadBox">
+      <h2>Especialidad</h2>
+      <select id="especialidad">
+        <option value="">Seleccione</option>
+        <option>Ciencias</option>
+        <option>Informática</option>
+        <option>Contabilidad</option>
+      </select>
+      <button class="primary-btn" onclick="continuarEspecialidad()">Continuar</button>
+    </div>
+
+    <div class="card hidden" id="panelEstudiante">
+      <h2 style="font-weight: 800;">👨‍🎓 Panel Estudiante</h2>
+
+      <button class="primary-btn" onclick="mostrarMisTareas()">📚 Mis Tareas</button>
+      <button class="primary-btn" style="margin-top:10px;" onclick="mostrarMisCalificaciones()">📊 Mis Calificaciones</button>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverALoginEstudiante()">Volver al Login</button>
+    </div>
+
+    <div class="card hidden" id="misTareasBox">
+      <h2>Mis Tareas</h2>
+      <div id="listaMisTareas"></div>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverAPanelEstudiante()">Volver al Panel</button>
+    </div>
+
+    <div class="card hidden" id="misCalificacionesBox">
+      <h2>Mis Calificaciones</h2>
+      <div id="listaMisNotas"></div>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverAPanelEstudiante()">Volver al Panel</button>
+    </div>
+
+
+    <div class="card hidden" id="actividades">
+      <h2>Enviar Actividad</h2>
+      <div class="alert" id="datos"></div>
+      <label>Materia</label><select id="materia"></select>
+      <label>Fecha</label><input type="date" id="fecha">
+      <label>Docente</label><input id="docente" oninput="this.value=this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/g,'')">
+      <label>📷 Evidencia (foto)</label><input type="file" id="foto" accept="image/*">
+      <button class="primary-btn" onclick="enviar()">Enviar</button>
+      <div class="alert success hidden" id="ok">Actividad enviada correctamente</div>
+    </div>
+
+
+    <div class="card hidden" id="docenteOpciones">
+      <h2 style="font-weight: 800;">👨‍🏫 Docente</h2>
+      <button class="primary-btn" onclick="mostrarLoginDocente()">🔐 Iniciar sesión</button>
+      <button class="primary-btn" style="margin-top:10px;background:#1565c0" onclick="mostrarRegistroDocente()">📝 Crear cuenta</button>
+    </div>
+
+    <div class="card hidden" id="loginDocenteBox">
+      <h2 style="font-weight: 800;">👨‍🏫 Ingreso Docente</h2>
+      <label>Cédula</label>
+      <input id="docCedula" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+      <label>Contraseña</label>
+      <input type="password" id="docClave">
+      <button class="primary-btn" onclick="loginDocente()">Ingresar</button>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverADocenteOpciones()">Volver</button>
+    </div>
+
+    <div class="card hidden" id="registroDocenteBox">
+      <h2 style="font-weight: 800;">📝 Crear Cuenta Docente</h2>
+
+      <label>Nombres</label>
+      <input id="docNombre" oninput="this.value=this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/g,'')">
+
+      <label>Apellidos</label>
+      <input id="docApellido" oninput="this.value=this.value.replace(/[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]/g,'')">
+
+      <label>Cédula</label>
+      <input id="docCedulaReg" maxlength="10" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+      <label>Contraseña</label>
+      <input type="password" id="docClaveReg">
+
+      <label>Confirmar contraseña</label>
+      <input type="password" id="docClaveReg2">
+
+      <button class="primary-btn" onclick="registrarDocente()">Crear cuenta</button>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverADocenteOpciones()">Volver</button>
+    </div>
+
+
+    <div class="card hidden" id="docenteCursoMateria">
+      <h2 style="font-weight: 800;">👩‍🏫 Selección</h2>
+
+      <label>Curso</label>
+      <select id="docCurso">
+        <option value="">Seleccione</option>
+        <option>3A</option>
+        <option>3B</option>
+        <option>3C</option>
+        <option>3D</option>
+        <option>3E</option>
+        <option>3F</option>
+      </select>
+
+      <label>Materia</label>
+      <select id="docMateria"></select>
+
+      <button class="primary-btn" onclick="iniciarDocente()">Iniciar</button>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverALoginDocente()">Volver</button>
+    </div>
+
+    <div class="card hidden" id="docentePanel">
+      <h2 style="font-weight: 800;">👩‍🏫 Panel de Actividades</h2>
+
+      <button class="primary-btn" onclick="mostrarEnviarTarea()">Enviar tarea</button>
+      <button class="primary-btn" onclick="mostrarCalificarTareas()" style="margin-top:10px;">Calificar tarea</button>
+      <button class="primary-btn" onclick="mostrarModificarCalificaciones()" style="margin-top:10px;">Modificar calificaciones</button>
+
+
+      <button class="primary-btn" onclick="exportarExcelXLSX()" style="background:#1565c0; margin-bottom:20px;">📂 Exportar Excel (.xlsx)</button>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverASeleccionDocente()">Volver a Selección</button>
+      <div id="listaDocente"></div>
+    </div>
+
+    <div class="card hidden" id="adminPanel">
+      <h2 style="font-weight: 800;">🔐 Modo Administrador</h2>
+
+      <button class="primary-btn" onclick="mostrarGestionParalelos()">Gestionar Paralelos</button>
+
+      <div id="gestionParalelosBox" class="hidden" style="margin-top:20px;">
+        <h3>Paralelos y Cupos</h3>
+        <div id="listaParalelosAdmin"></div>
+
+        <label>Nuevo Paralelo (Ej: G)</label>
+        <input id="nuevoParalelo">
+
+        <label>Especialidad</label>
+        <select id="especialidadNuevo">
+          <option value="">Seleccione</option>
+          <option>Ciencias</option>
+          <option>Informática</option>
+          <option>Contabilidad</option>
+        </select>
+
+        <label>Cupos</label>
+        <input type="number" id="cuposNuevo">
+
+        <button class="primary-btn" onclick="agregarParalelo()">Agregar Paralelo</button>
+      </div>
+    </div>
+
+
+
+    <div class="card hidden" id="enviarTareaBox">
+      <h2>Enviar tarea</h2>
+
+      <label>Titulo de la tarea:</label>
+      <input id="tituloTarea">
+
+      <label>Indicaciones:</label>
+      <textarea id="indicacionesTarea" rows="4" style="width:100%; padding:10px; margin-top:6px; border:1px solid #c8e6c9; border-radius:8px; font-family: inherit; resize: vertical;"></textarea>
+
+      <label>Fecha de inicio del deber</label>
+      <input type="date" id="fechaInicioTarea">
+
+      <label>Fecha final para entregar el deber.</label>
+      <input type="date" id="fechaFinTarea">
+
+      <button class="primary-btn" onclick="guardarTarea()">Guardar tarea</button>
+
+      <div id="listaTareasDocente"></div>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverAPanelDocente()">Volver al Panel</button>
+    </div>
+  
+    <div class="card hidden" id="calificarTareasBox">
+      <h2>Calificar tareas</h2>
+      <div id="listaCalificaciones"></div>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverAPanelDocente()">Volver al Panel</button>
+    </div>
+
+    <div class="card hidden" id="modificarNotasBox">
+      <h2>Modificar calificaciones</h2>
+      <div id="listaModificarNotas"></div>
+      <button class="primary-btn" style="background:#666; margin-top:10px;" onclick="volverAPanelDocente()">Volver al Panel</button>
+    </div>
+
+  </main>
+</div>
+
+
+<script>
+
+
+
+const DOCENTE={usuario:'docente',clave:'12345',cedula:'9999999999'};
+const MATERIAS={
+  Ciencias:['Lengua','Matemática','Física','Química','Biología','Historia','Emprendimiento','Educación Física'],
+  Informática:['Lengua','Matemática','Física','Química','Biología','Historia','Emprendimiento','Educación Física','Programación','Redes','Ofimática','Diseño'],
+  Contabilidad:['Lengua','Matemática','Física','Química','Biología','Historia','Emprendimiento','Educación Física','Contabilidad','Economía']
+};
+
+const DocenteDB={
+  get(){return JSON.parse(localStorage.getItem('docentes')||'[]')},
+  save(d){const arr=this.get();arr.push(d);localStorage.setItem('docentes',JSON.stringify(arr))}
+};
+
+const EstudianteDB={
+  get(){return JSON.parse(localStorage.getItem('estudiantes')||'[]')},
+  save(e){
+    const arr=this.get();
+    arr.push(e);
+    localStorage.setItem('estudiantes',JSON.stringify(arr));
+  }
+};
+
+let configuracion = JSON.parse(localStorage.getItem("configParalelos")) || {
+  A:{cupos:30, especialidad:"Ciencias"},
+  B:{cupos:30, especialidad:"Ciencias"},
+  C:{cupos:30, especialidad:"Informática"},
+  D:{cupos:30, especialidad:"Informática"},
+  E:{cupos:30, especialidad:"Contabilidad"},
+  F:{cupos:30, especialidad:"Contabilidad"}
+};
+
+function guardarConfiguracion(){
+  localStorage.setItem("configParalelos", JSON.stringify(configuracion));
+}
+
+
+let estudianteActual = null;
+
+
+const Server={
+  get(){return JSON.parse(localStorage.getItem('actividades')||'[]')},
+  save(a){const arr=this.get();arr.push(a);localStorage.setItem('actividades',JSON.stringify(arr))}
+};
+
+
+
+const TareasDB={
+  get(){return JSON.parse(localStorage.getItem('tareas')||'[]')},
+  save(t){
+    const arr=this.get();
+    arr.push(t);
+    localStorage.setItem('tareas',JSON.stringify(arr));
+  },
+  update(arr){
+    localStorage.setItem('tareas',JSON.stringify(arr));
+  }
+};
+
+
+function validarCedulaReal(cedula) {
+
+  // Debe tener exactamente 10 dígitos
+  if(!/^\d{10}$/.test(cedula)){
+    return false;
+  }
+
+  // Obtener los dos primeros dígitos
+  const provincia = parseInt(cedula.substring(0,2));
+
+  // Permitir solo provincias 01 hasta 23
+  if(provincia >= 1 && provincia <= 23){
+    return true;
+  }
+
+  return false;
+}
+
+
+function entrarEstudiante(){
+  portada.classList.add('hidden');
+  mainContainer.classList.remove('hidden');
+  estudianteOpciones.classList.remove('hidden');
+  btnSalirHeader.classList.remove('hidden');
+}
+
+function mostrarLoginEstudiante(){
+  estudianteOpciones.classList.add('hidden');
+  registroEstudianteBox.classList.add('hidden');
+  loginEstudianteBox.classList.remove('hidden');
+}
+
+function mostrarRegistroEstudiante(){
+  estudianteOpciones.classList.add('hidden');
+  loginEstudianteBox.classList.add('hidden');
+  registroEstudianteBox.classList.remove('hidden');
+}
+
+function verDisponibilidad() {
+  const info = document.getElementById('infoCupos');
+  info.classList.remove('hidden');
+
+  let html = "<b>Cupos disponibles:</b><br>";
+
+  Object.keys(configuracion).forEach(p=>{
+    html += `3°${p}: ${configuracion[p].cupos} (${configuracion[p].especialidad}) | `;
+  });
+
+  info.innerHTML = html;
+}
+
+function asignarParaleloAzar(especialidad){
+
+  let paralelosPermitidos = Object.keys(configuracion)
+    .filter(p => configuracion[p].especialidad === especialidad);
+
+  let disponibles = paralelosPermitidos
+    .filter(p => configuracion[p].cupos > 0);
+
+  if(disponibles.length === 0){
+    alert("No hay cupos disponibles en la especialidad seleccionada");
+    return null;
+  }
+
+  let paralelo = disponibles[Math.floor(Math.random()*disponibles.length)];
+  configuracion[paralelo].cupos--;
+  guardarConfiguracion();
+
+  return paralelo;
+}
+
+
+
+function registrarEstudiante(){
+  if(!estNombre.value || !estApellido.value || !estEspecialidad.value || !estCedula.value || !estClave.value || !estClave2.value){
+    alert("Complete todos los campos");
+    return;
+  }
+
+  if(estClave.value !== estClave2.value){
+    alert("Las contraseñas no coinciden");
+    return;
+  }
+
+  if(!validarCedulaReal(estCedula.value)){
+    alert("Cédula inválida");
+    return;
+  }
+
+  const estudiantes = EstudianteDB.get();
+  if(estudiantes.find(e=>e.cedula===estCedula.value)){
+    alert("Este estudiante ya está registrado");
+    return;
+  }
+
+  const paraleloAsignado = asignarParaleloAzar(estEspecialidad.value);
+
+  if(!paraleloAsignado) return;
+
+  estParalelo.value = paraleloAsignado;
+
+  verDisponibilidad(); 
+
+  const datosEstudiante = {
+    nombre: estNombre.value,
+    apellido: estApellido.value,
+    especialidad: estEspecialidad.value,
+    cedula: estCedula.value,
+    clave: estClave.value,
+    paralelo: paraleloAsignado
+  };
+
+  db.ref('estudiantes/' + estCedula.value).set(datosEstudiante).then(() => {
+    alert("Cuenta creada correctamente en la nube. Paralelo asignado: 3°" + paraleloAsignado);
+    registroEstudianteBox.classList.add('hidden');
+    loginEstudianteBox.classList.remove('hidden');
+  });
+
+  alert("Cuenta creada correctamente. Paralelo asignado: 3°" + paraleloAsignado);
+
+  registroEstudianteBox.classList.add('hidden');
+  loginEstudianteBox.classList.remove('hidden');
+}
+
+function loginEstudiante(){
+  const cedula = estCedulaLogin.value;
+  const clave = estClaveLogin.value;
+
+  db.ref('estudiantes/' + cedula).once('value').then((snapshot) => {
+    const e = snapshot.val();
+    if(e && e.clave === clave){
+      estudianteActual = e;
+      loginEstudianteBox.classList.add('hidden');
+      panelEstudiante.classList.remove('hidden');
+      document.getElementById('userStatus').textContent = `Estudiante: ${e.nombre} ${e.apellido}`;
+      datos.textContent = `${e.nombre} ${e.apellido} | 3°${e.paralelo} | ${e.especialidad}`;
+    } else {
+      alert("Cédula o contraseña incorrectas");
+    }
+  });
+}
+
+
+function mostrarMisTareas(){
+  panelEstudiante.classList.add('hidden');
+  misCalificacionesBox.classList.add('hidden');
+  misTareasBox.classList.remove('hidden');
+  cargarMisTareas();
+}
+
+function mostrarMisCalificaciones(){
+  panelEstudiante.classList.add('hidden');
+  misTareasBox.classList.add('hidden');
+  misCalificacionesBox.classList.remove('hidden');
+  cargarMisNotas();
+}
+
+function cargarMisTareas(){
+  listaMisTareas.innerHTML='<p>Cargando tareas...</p>';
+
+  // Consultamos tareas y entregas simultáneamente en la nube
+  Promise.all([
+    db.ref('tareas').once('value'),
+    db.ref('entregas').once('value')
+  ]).then(([snapshotTareas, snapshotEntregas]) => {
+    listaMisTareas.innerHTML='';
+    const tareasObj = snapshotTareas.val();
+    const entregasObj = snapshotEntregas.val() || {};
+
+    if(!tareasObj){
+      listaMisTareas.innerHTML='<p>No hay tareas asignadas.</p>';
+      return;
+    }
+
+    const tareasArr = Object.keys(tareasObj).map(id => ({...tareasObj[id], idFirebase: id}));
+
+    const filtradas = tareasArr.filter(t => 
+      t.curso === "3"+estudianteActual.paralelo &&
+      t.materia &&
+      MATERIAS[estudianteActual.especialidad].includes(t.materia)
+    );
+
+    if(!filtradas.length){
+      listaMisTareas.innerHTML='<p>No hay tareas asignadas para tu curso.</p>';
+      return;
+    }
+
+    filtradas.forEach((t)=>{
+      const entregaId = estudianteActual.cedula + "_" + t.titulo.replace(/\s+/g, '_');
+      const yaEntregado = entregasObj[entregaId];
+
+      listaMisTareas.innerHTML+=`
+        <div class="card">
+          <p><b>${t.titulo}</b></p>
+          <p style="white-space: pre-wrap;">${t.indicaciones}</p>
+          <p>${t.fechaInicio} - ${t.fechaFin}</p>
+          
+          <div style="margin-bottom: 10px;">
+            ${yaEntregado ? '<span style="color: green; font-weight: bold;">✅ Completado</span>' : ''}
+          </div>
+
+          <label>${yaEntregado ? 'Enviar nuevamente:' : 'Seleccionar archivo:'}</label>
+          <input type="file" onchange="enviarRespuestaFirebase('${t.idFirebase}', this)">
+        </div>
+      `;
+    });
+  });
+}
+
+function enviarRespuestaFirebase(idFirebase, input){
+  db.ref('tareas/' + idFirebase).once('value').then((snap) => {
+    const tarea = snap.val();
+    const hoy = new Date().toISOString().split("T")[0];
+
+    if(hoy > tarea.fechaFin){
+      alert("La fecha de entrega ha finalizado");
+      return;
+    }
+
+    if(!input.files[0]){
+      alert("Seleccione un archivo");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function(e){
+      const datosEntrega = {
+        cedula: estudianteActual.cedula,
+        nombre: estudianteActual.nombre + " " + estudianteActual.apellido,
+        titulo: tarea.titulo,
+        archivo: e.target.result
+      };
+
+      const entregaId = estudianteActual.cedula + "_" + tarea.titulo.replace(/\s+/g, '_');
+      db.ref('entregas/' + entregaId).set(datosEntrega).then(() => {
+        alert("Tarea enviada correctamente a la nube");
+        cargarMisTareas(); // Esto actualiza la lista y pone el ✅ Completado
+      }); 
+    };
+    reader.readAsDataURL(input.files[0]);
+  });
+}
+
+
+function cargarMisNotas(){
+  listaMisNotas.innerHTML = '<p>Cargando calificaciones desde la nube...</p>';
+  
+  db.ref('calificaciones').once('value').then((snapshot) => {
+    listaMisNotas.innerHTML = '';
+    const notasObj = snapshot.val();
+    
+    if(!notasObj){
+      listaMisNotas.innerHTML = '<p>No se han registrado calificaciones todavía.</p>';
+      return;
+    }
+
+    // Buscamos todas las notas que coincidan con la cédula del estudiante
+    const misNotas = Object.values(notasObj).filter(n => n.cedula === estudianteActual.cedula);
+
+    if(misNotas.length === 0){
+      listaMisNotas.innerHTML = '<p>Aún no tienes tareas calificadas.</p>';
+      return;
+    }
+
+    misNotas.forEach(n => {
+      listaMisNotas.innerHTML += `
+        <div class="card">
+          <p style="color: var(--primary); font-weight: bold; margin-bottom: 5px;">${n.materia}</p>
+          <p><b>Tarea:</b> ${n.titulo}</p>
+          <div style="background: var(--bg-soft); padding: 10px; border-radius: 8px; margin-top: 10px; text-align: center;">
+            <span style="font-size: 1.5em; color: var(--primary);"><b>Nota: ${n.nota} / 10</b></span>
+          </div>
+        </div>
+      `;
+    });
+  });
+}
+
+
+
+function entrarDocente(){
+  portada.classList.add('hidden');
+  mainContainer.classList.remove('hidden');
+  docenteOpciones.classList.remove('hidden');
+  btnSalirHeader.classList.remove('hidden');
+}
+
+
+function salir(){ 
+  document.getElementById('userStatus').textContent = "Estudiante / Docente";
+  location.reload(); 
+}
+
+function registrar(){
+  if(!nombre.value||!apellido.value||!cedula.value||!grado.value){alert('Complete todos los campos');return}
+  
+  // MEJORA: Validación de Cédula
+  if(!validarCedulaReal(cedula.value)){
+      alert('Número de cédula ecuatoriana inválido. Por favor, verifíquelo.');
+      cedula.style.border = "2px solid red";
+      return;
+  }
+  
+  cedula.style.border = "1px solid #c8e6c9";
+  registro.classList.add('hidden');
+  especialidadBox.classList.remove('hidden');
+}
+
+function continuarEspecialidad(){
+  if(!especialidad.value){alert('Seleccione especialidad');return}
+  materia.innerHTML='';
+  MATERIAS[especialidad.value].forEach(m=>{
+    const o=document.createElement('option'); o.textContent=m; materia.appendChild(o);
+  });
+  especialidadBox.classList.add('hidden');
+  actividades.classList.remove('hidden');
+  datos.textContent=`${nombre.value} ${apellido.value} | ${grado.value} | ${especialidad.value}`;
+}
+
+function enviar(){
+  if(!materia.value||!fecha.value||!docente.value){alert('Complete todos los campos');return}
+  const fotoInput=document.getElementById('foto');
+  let fotoURL='';
+  if(fotoInput && fotoInput.files[0]){
+    const reader=new FileReader();
+    reader.onload=()=>{fotoURL=reader.result; guardarActividad(fotoURL);}
+    reader.readAsDataURL(fotoInput.files[0]);
+  } else {guardarActividad(fotoURL);}
+}
+
+function guardarActividad(fotoURL){
+  Server.save({
+    nombre: estudianteActual.nombre + " " + estudianteActual.apellido,
+    cedula: estudianteActual.cedula,
+    paralelo: estudianteActual.paralelo,
+    especialidad: estudianteActual.especialidad,
+    materia: materia.value,
+    titulo: materia.value + " - Actividad",
+    nota:'',
+    foto:fotoURL
+  });
+  ok.classList.remove('hidden');
+  setTimeout(()=>ok.classList.add('hidden'),3000);
+}
+
+function mostrarDocente(){
+  registro.classList.add('hidden');
+  especialidadBox.classList.add('hidden');
+  actividades.classList.add('hidden');
+  docentePanel.classList.add('hidden'); 
+  loginDocenteBox.classList.remove('hidden');
+}
+
+
+
+function cargarDocente(){
+  const acts=Server.get();
+  listaDocente.innerHTML='';
+  if(!acts.length){listaDocente.innerHTML='<p>No hay actividades registradas.</p>';return}
+  acts.forEach((a,i)=>{
+    listaDocente.innerHTML+=`
+    <div class="card" style="border:1px solid #eee">
+      <p><span class="dot"></span><b>${a.nombre}</b></p>
+      <p style="font-size:14px">${a.grado} | ${a.especialidad} | ${a.materia}</p>
+      ${a.foto?`<img src="${a.foto}" style="max-width:100%;border-radius:8px;margin-top:8px">`:''}
+      <label>Calificación (0–10)</label>
+      <input type="number" min="0" max="10" id="nota-${i}" value="${a.nota||''}" onchange="calificar(${i},this.value)">
+    </div>`;
+  });
+}
+
+function calificar(i,valor){
+  const acts=Server.get();
+  const inputNota = document.getElementById(`nota-${i}`);
+  
+  if(valor<0||valor>10){
+      alert('Nota inválida');
+      inputNota.value = acts[i].nota || '';
+      return;
+  }
+  
+  acts[i].nota=valor;
+  localStorage.setItem('actividades',JSON.stringify(acts));
+  
+  // MEJORA: Feedback Visual
+  inputNota.classList.add('nota-guardada');
+  setTimeout(() => inputNota.classList.remove('nota-guardada'), 1500);
+}
+
+function exportarExcelXLSX(){
+  if(!cursoSeleccionado || !materiaSeleccionada){
+    alert("Debe seleccionar curso y materia");
+    return;
+  }
+
+  // 1. Obtener todos los datos de la nube
+  Promise.all([
+    db.ref('estudiantes').once('value'),
+    db.ref('tareas').once('value'),
+    db.ref('calificaciones').once('value')
+  ]).then(([snapEst, snapTar, snapCal]) => {
+    
+    const estudiantesObj = snapEst.val() || {};
+    const tareasObj = snapTar.val() || {};
+    const calificacionesObj = snapCal.val() || {};
+
+    // 2. Filtrar estudiantes y tareas como lo hacías localmente
+    const estudiantes = Object.values(estudiantesObj)
+      .filter(e => "3" + e.paralelo === cursoSeleccionado);
+
+    const tareas = Object.values(tareasObj)
+      .filter(t => t.curso === cursoSeleccionado && t.materia === materiaSeleccionada);
+
+    if(!estudiantes.length){
+      alert("No hay estudiantes en este curso en la nube");
+      return;
+    }
+
+    const encabezadosDeberes = tareas.map((t, i) => `Deber ${i + 1}`);
+    const data = [];
+
+    // 3. Mantener el formato de encabezado institucional
+    data.push([
+      `Unidad Educativa Fiscal "Dr. Francisco Campos Coello" - 2026 - ${cursoSeleccionado} - ${materiaSeleccionada}`
+    ]);
+
+    data.push([
+      "Nombre del estudiante",
+      "Paralelo",
+      "Especialidad",
+      ...encabezadosDeberes
+    ]);
+
+    // 4. Llenar las filas con datos de la nube
+    estudiantes.forEach(est => {
+      const fila = [
+        est.nombre + " " + est.apellido,
+        "3" + est.paralelo,
+        est.especialidad
+      ];
+
+      tareas.forEach(t => {
+        // Buscamos la calificación en la nube usando el ID único
+        const notaId = est.cedula + "_" + t.titulo.replace(/\s+/g, '_');
+        const notaObj = calificacionesObj[notaId];
+        fila.push(notaObj ? notaObj.nota : "");
+      });
+
+      data.push(fila);
+    });
+
+    // 5. Generar el archivo final
+    const wb = XLSX.utils.book_new();
+    const ws = XLSX.utils.aoa_to_sheet(data);
+
+    XLSX.utils.book_append_sheet(
+      wb,
+      ws,
+      `${cursoSeleccionado} ${materiaSeleccionada}`
+    );
+
+    XLSX.writeFile(
+      wb,
+      `Reporte_${cursoSeleccionado}_${materiaSeleccionada}.xlsx`
+    );
+  }).catch(error => {
+    console.error("Error al exportar:", error);
+    alert("Error al obtener datos de la nube");
+  });
+}
+
+
+
+function mostrarLoginDocente(){
+  docenteOpciones.classList.add('hidden');
+  registroDocenteBox.classList.add('hidden');
+  loginDocenteBox.classList.remove('hidden');
+}
+
+function mostrarRegistroDocente(){
+  docenteOpciones.classList.add('hidden');
+  loginDocenteBox.classList.add('hidden');
+  registroDocenteBox.classList.remove('hidden');
+}
+
+function registrarDocente(){
+  if(!docNombre.value||!docApellido.value||!docCedulaReg.value||!docClaveReg.value||!docClaveReg2.value){
+    alert('Complete todos los campos');return;
+  }
+
+  if(docClaveReg.value!==docClaveReg2.value){
+    alert('Las contraseñas no coinciden');return;
+  }
+
+  if(!validarCedulaReal(docCedulaReg.value)){
+    alert('Número de cédula inválido'); return;
+  }
+
+  const docentes=DocenteDB.get();
+  if(docentes.find(d=>d.cedula===docCedulaReg.value)){
+    alert('Este docente ya está registrado');return;
+  }
+
+  const datosDocente = {
+    nombre: docNombre.value,
+    apellido: docApellido.value,
+    cedula: docCedulaReg.value,
+    clave: docClaveReg.value,
+  };
+
+  db.ref('docentes/' + docCedulaReg.value).set(datosDocente).then(() => {
+    alert('Cuenta docente creada correctamente en la nube');
+    registroDocenteBox.classList.add('hidden');
+    loginDocenteBox.classList.remove('hidden');
+  });
+
+  alert('Cuenta creada correctamente');
+  registroDocenteBox.classList.add('hidden');
+  loginDocenteBox.classList.remove('hidden');
+}
+
+
+function loginDocente(){
+  // Caso especial administrador
+  if(docCedula.value === "0110000101" && 
+     docClave.value === "1234567890987654321"){
+    loginDocenteBox.classList.add('hidden');
+    adminPanel.classList.remove('hidden');
+    document.getElementById('userStatus').textContent = "Administrador";
+    return;
+  }
+
+  db.ref('docentes/' + docCedula.value).once('value').then((snapshot) => {
+    const d = snapshot.val();
+    
+    if(d && d.clave === docClave.value){
+      loginDocenteBox.classList.add('hidden');
+      docenteCursoMateria.classList.remove('hidden');
+      document.getElementById('userStatus').textContent = `Docente: ${d.nombre} ${d.apellido}`;
+    } else {
+      alert('Credenciales incorrectas');
+    }
+  });
+}
+
+
+function iniciarDocente(){
+  if(!docCurso.value || !docMateria.value){
+    alert('Seleccione curso y materia');
+    return;
+  }
+
+  cursoSeleccionado = docCurso.value;
+  materiaSeleccionada = docMateria.value;
+
+  docenteCursoMateria.classList.add('hidden');
+  docentePanel.classList.remove('hidden');
+}
+
+docCurso.addEventListener("change", function(){
+
+  docMateria.innerHTML='<option value="">Seleccione</option>';
+
+  let especialidadCurso = "";
+
+  if(this.value === "3A" || this.value === "3B"){
+    especialidadCurso = "Ciencias";
+  }
+  else if(this.value === "3C" || this.value === "3D"){
+    especialidadCurso = "Informática";
+  }
+  else if(this.value === "3E" || this.value === "3F"){
+    especialidadCurso = "Contabilidad";
+  }
+
+  if(!especialidadCurso) return;
+
+  MATERIAS[especialidadCurso].forEach(m=>{
+    const o=document.createElement("option");
+    o.textContent=m;
+    docMateria.appendChild(o);
+  });
+
+});
+
+function mostrarGestionParalelos(){
+  gestionParalelosBox.classList.toggle("hidden");
+  cargarParalelosAdmin();
+}
+
+function cargarParalelosAdmin(){
+  listaParalelosAdmin.innerHTML="";
+
+  Object.keys(configuracion).forEach(p=>{
+    listaParalelosAdmin.innerHTML += `
+      <div class="card" style="margin-bottom:10px;">
+        <b>3°${p}</b><br>
+
+        Especialidad:
+        <select onchange="cambiarEspecialidad('${p}', this.value)">
+          <option ${configuracion[p].especialidad==="Ciencias"?"selected":""}>Ciencias</option>
+          <option ${configuracion[p].especialidad==="Informática"?"selected":""}>Informática</option>
+          <option ${configuracion[p].especialidad==="Contabilidad"?"selected":""}>Contabilidad</option>
+        </select>
+        <br><br>
+
+        Cupos:
+        <input type="number" value="${configuracion[p].cupos}" 
+        onchange="actualizarCupo('${p}', this.value)">
+        <br><br>
+
+        <button class="primary-btn" onclick="eliminarParalelo('${p}')">Eliminar Paralelo</button>
+      </div>
+    `;
+  });
+}
+
+
+function actualizarCupo(paralelo, valor){
+  configuracion[paralelo].cupos = parseInt(valor);
+  guardarConfiguracion();
+}
+
+function agregarParalelo(){
+
+  if(!nuevoParalelo.value || !especialidadNuevo.value || !cuposNuevo.value){
+    alert("Complete todos los campos");
+    return;
+  }
+
+  const letra = nuevoParalelo.value.toUpperCase();
+
+  if(configuracion[letra]){
+    alert("Ese paralelo ya existe");
+    return;
+  }
+
+  configuracion[letra] = {
+    cupos: parseInt(cuposNuevo.value),
+    especialidad: especialidadNuevo.value
+  };
+
+  guardarConfiguracion();
+
+  nuevoParalelo.value="";
+  cuposNuevo.value="";
+  especialidadNuevo.value="";
+
+  cargarParalelosAdmin();
+}
+
+function eliminarParalelo(paralelo){
+
+  if(!confirm("¿Está seguro de eliminar el paralelo 3°"+paralelo+"?")){
+    return;
+  }
+
+  delete configuracion[paralelo];
+  guardarConfiguracion();
+  cargarParalelosAdmin();
+}
+
+function cambiarEspecialidad(paralelo, nuevaEspecialidad){
+  configuracion[paralelo].especialidad = nuevaEspecialidad;
+  guardarConfiguracion();
+}
+
+
+let cursoSeleccionado = '';
+let materiaSeleccionada = '';
+
+function mostrarEnviarTarea(){
+  docentePanel.classList.add('hidden');
+  enviarTareaBox.classList.remove('hidden');
+  cargarTareasDocente();
+}
+
+function guardarTarea(){
+  if(!tituloTarea.value || !indicacionesTarea.value || !fechaInicioTarea.value || !fechaFinTarea.value){
+    alert('Complete todos los campos');
+    return;
+  }
+
+  const nuevaTarea = {
+    titulo: tituloTarea.value,
+    indicaciones: indicacionesTarea.value,
+    fechaInicio: fechaInicioTarea.value,
+    fechaFin: fechaFinTarea.value,
+    curso: cursoSeleccionado,
+    materia: materiaSeleccionada
+  };
+
+  // Se guarda en una lista global de tareas
+  db.ref('tareas').push(nuevaTarea).then(() => {
+    alert("Tarea publicada en la nube correctamente");
+    tituloTarea.value='';
+    indicacionesTarea.value='';
+    fechaInicioTarea.value='';
+    fechaFinTarea.value='';
+    cargarTareasDocente();
+  });
+
+  tituloTarea.value='';
+  indicacionesTarea.value='';
+  fechaInicioTarea.value='';
+  fechaFinTarea.value='';
+
+  cargarTareasDocente();
+}
+
+function cargarTareasDocente(){
+  listaTareasDocente.innerHTML = '<p>Cargando tareas...</p>';
+  
+  db.ref('tareas').once('value').then((snapshot) => {
+    listaTareasDocente.innerHTML='';
+    const tareasObj = snapshot.val();
+    
+    if(!tareasObj){
+      listaTareasDocente.innerHTML='<p>No hay tareas enviadas.</p>';
+      return;
+    }
+
+    // Convertimos el objeto de Firebase en un arreglo para filtrar
+    const tareasArr = Object.keys(tareasObj).map(id => ({...tareasObj[id], idFirebase: id}));
+
+    const filtradas = tareasArr.filter(t => 
+      t.curso === cursoSeleccionado && 
+      t.materia === materiaSeleccionada
+    );
+
+    if(!filtradas.length){
+      listaTareasDocente.innerHTML='<p>No hay tareas enviadas para este curso.</p>';
+      return;
+    }
+
+    filtradas.forEach((t)=>{
+      // Sustituye los botones dentro del forEach de cargarTareasDocente por estos:
+      listaTareasDocente.innerHTML += `
+        <div class="card">
+          <p><b>${t.titulo}</b></p>
+          <p style="white-space: pre-wrap;">${t.indicaciones}</p>
+          <p>${t.fechaInicio} - ${t.fechaFin}</p>
+          <div style="display: flex; gap: 10px;">
+            <button class="primary-btn" onclick="modificarTarea('${t.idFirebase}')" style="background-color: var(--accent);">Editar</button>
+            <button class="primary-btn" onclick="eliminarTarea('${t.idFirebase}')" style="background-color: #d32f2f;">Eliminar</button>
+          </div>
+        </div>
+      `;
+    });
+  });
+}
+
+function eliminarTarea(idFirebase){
+  if(confirm("¿Desea eliminar esta tarea de la nube?")){
+    db.ref('tareas/' + idFirebase).remove().then(() => {
+      alert("Tarea eliminada");
+      cargarTareasDocente();
+    });
+  }
+}
+
+function modificarTarea(idFirebase){
+  db.ref('tareas/' + idFirebase).once('value').then((snap) => {
+    const t = snap.val();
+    tituloTarea.value = t.titulo;
+    indicacionesTarea.value = t.indicaciones;
+    fechaInicioTarea.value = t.fechaInicio;
+    fechaFinTarea.value = t.fechaFin;
+    
+    // Al guardar la nueva, se borrará la anterior o puedes simplemente avisar que se eliminará la anterior al guardar.
+    if(confirm("Los datos se han cargado arriba para editar. ¿Desea eliminar la versión antigua de la nube ahora?")){
+       db.ref('tareas/' + idFirebase).remove().then(() => cargarTareasDocente());
+    }
+  });
+}
+
+function mostrarCalificarTareas(){
+  docentePanel.classList.add('hidden');
+  modificarNotasBox.classList.add('hidden');
+  calificarTareasBox.classList.remove('hidden');
+  cargarCalificaciones();
+}
+
+function mostrarModificarCalificaciones(){
+  docentePanel.classList.add('hidden');
+  calificarTareasBox.classList.add('hidden');
+  modificarNotasBox.classList.remove('hidden');
+  cargarModificarNotas();
+}
+
+function cargarCalificaciones(){
+  listaCalificaciones.innerHTML = '<p>Cargando entregas desde la nube...</p>';
+
+  Promise.all([
+    db.ref('estudiantes').once('value'),
+    db.ref('tareas').once('value'),
+    db.ref('entregas').once('value'),
+    db.ref('calificaciones').once('value')
+  ]).then(([snapEst, snapTar, snapEnt, snapCal]) => {
+    listaCalificaciones.innerHTML = '';
+    const estudiantes = snapEst.val() || {};
+    const tareas = snapTar.val() || {};
+    const entregas = snapEnt.val() || {};
+    const calificaciones = snapCal.val() || {};
+
+    const tareasArr = Object.keys(tareas).map(id => tareas[id]).filter(t => 
+      t.curso === cursoSeleccionado && t.materia === materiaSeleccionada
+    );
+
+    tareasArr.forEach(tarea => {
+      Object.keys(estudiantes).forEach(ced => {
+        const est = estudiantes[ced];
+        if("3"+est.paralelo === cursoSeleccionado){
+          const entregaId = est.cedula + "_" + tarea.titulo.replace(/\s+/g, '_');
+          const entrega = entregas[entregaId];
+          const notaExistente = calificaciones[entregaId]?.nota || '';
+
+          listaCalificaciones.innerHTML += `
+            <div class="card">
+              <b>${est.nombre} ${est.apellido}</b><br>
+              <small>Tarea: ${tarea.titulo}</small><br><br>
+              ${entrega ? 
+                `<button class="primary-btn" onclick="verArchivo('${entrega.archivo}')">Ver Deber</button>` : 
+                `<p style="color:red;"><b>Sin entrega</b></p>`}
+              <label>Nota</label>
+              <input type="number" min="0" max="10" value="${notaExistente}"
+                onchange="guardarNota('${est.cedula}','${tarea.titulo}',this.value)">
+            </div>`;
+        }
+      });
+    });
+  });
+}
+
+function verArchivo(base64){
+  const ventana = window.open();
+  ventana.document.write('<iframe src="'+base64+'" width="100%" height="100%"></iframe>');
+}
+
+function guardarNota(cedula, titulo, valor){
+  if(valor==="" || valor<0 || valor>10){
+    alert("Nota inválida");
+    return;
+  }
+
+  const notaData = {
+    cedula: cedula,
+    titulo: titulo,
+    nota: valor,
+    materia: materiaSeleccionada
+  };
+
+  const notaId = cedula + "_" + titulo.replace(/\s+/g, '_');
+  db.ref('calificaciones/' + notaId).set(notaData).then(() => {
+    alert("Nota guardada en la base de datos");
+  });
+}
+
+
+function cargarModificarNotas(){
+  listaModificarNotas.innerHTML = '<p>Cargando notas...</p>';
+  db.ref('calificaciones').once('value').then((snapshot) => {
+    listaModificarNotas.innerHTML = '';
+    const cals = snapshot.val();
+    if(!cals) {
+      listaModificarNotas.innerHTML = "<p>No hay notas registradas en la nube.</p>";
+      return;
+    }
+    Object.keys(cals).forEach(id => {
+      const n = cals[id];
+      if(n.materia === materiaSeleccionada){
+        listaModificarNotas.innerHTML += `
+          <div class="card">
+            <b>Estudiante (Cédula): ${n.cedula}</b><br>
+            <small>Tarea: ${n.titulo}</small><br>
+            <label>Nota actual</label>
+            <input type="number" min="0" max="10" value="${n.nota}"
+              onchange="guardarNota('${n.cedula}','${n.titulo}',this.value)">
+          </div>`;
+      }
+    });
+  });
+}
+
+
+// NAVEGACIÓN ESTUDIANTE
+function volverAEstudianteOpciones() {
+    loginEstudianteBox.classList.add('hidden');
+    registroEstudianteBox.classList.add('hidden');
+    estudianteOpciones.classList.remove('hidden');
+}
+
+function volverALoginEstudiante() {
+    panelEstudiante.classList.add('hidden');
+    loginEstudianteBox.classList.remove('hidden');
+    estudianteActual = null;
+    userStatus.textContent = "Estudiante / Docente";
+}
+
+function volverAPanelEstudiante() {
+    misTareasBox.classList.add('hidden');
+    misCalificacionesBox.classList.add('hidden');
+    panelEstudiante.classList.remove('hidden');
+}
+
+// NAVEGACIÓN DOCENTE
+function volverADocenteOpciones() {
+    loginDocenteBox.classList.add('hidden');
+    registroDocenteBox.classList.add('hidden');
+    docenteOpciones.classList.remove('hidden');
+}
+
+function volverALoginDocente() {
+    docenteCursoMateria.classList.add('hidden');
+    loginDocenteBox.classList.remove('hidden');
+}
+
+function volverASeleccionDocente() {
+    docentePanel.classList.add('hidden');
+    docenteCursoMateria.classList.remove('hidden');
+}
+
+function volverAPanelDocente() {
+    enviarTareaBox.classList.add('hidden');
+    calificarTareasBox.classList.add('hidden');
+    modificarNotasBox.classList.add('hidden');
+    docentePanel.classList.remove('hidden');
+}
+
+
+
+</script>
+
+</body>
+</html>
